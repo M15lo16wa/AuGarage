@@ -1,0 +1,1210 @@
+{
+  "info": {
+    "name": "AuGarage API",
+    "description": "Collection complete generee a partir du contrat Swagger de l API AuGarage.\n\nAvant utilisation: renseignez les variables email et password, puis executez Ouvrir une session. Le script de reponse sauvegarde le JWT dans token. Les reponses des listes et creations memorisent automatiquement les premiers IDs disponibles.\n\nLes demandes de rendez-vous exigent des IDs numeriques (vehicule_id, service_id, disponibilite_id), pas les noms affiches. Utilisez une base de developpement pour les operations de creation, modification et suppression.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000",
+      "type": "string",
+      "description": "Adresse locale de l API."
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "string",
+      "description": "Jeton Bearer, sauvegarde automatiquement apres connexion ou inscription."
+    },
+    {
+      "key": "email",
+      "value": "",
+      "type": "string",
+      "description": "Adresse du compte a connecter ou creer."
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "string",
+      "description": "Mot de passe du compte a connecter ou creer."
+    },
+    {
+      "key": "nom",
+      "value": "Demo",
+      "type": "string",
+      "description": "Nom pour une inscription de test."
+    },
+    {
+      "key": "prenom",
+      "value": "Postman",
+      "type": "string",
+      "description": "Prenom pour une inscription de test."
+    },
+    {
+      "key": "newResponsableEmail",
+      "value": "",
+      "type": "string",
+      "description": "Adresse du nouveau compte responsable (route protegee)."
+    },
+    {
+      "key": "newResponsablePassword",
+      "value": "",
+      "type": "string",
+      "description": "Mot de passe du nouveau compte responsable."
+    },
+    {
+      "key": "immatriculation",
+      "value": "POSTMAN-DEMO-001",
+      "type": "string",
+      "description": "Immatriculation unique pour POST vehicule."
+    },
+    {
+      "key": "availabilityDate",
+      "value": "2027-01-15",
+      "type": "string",
+      "description": "Date future utilisee par les exemples de disponibilite."
+    },
+    {
+      "key": "prestationId",
+      "value": "1",
+      "type": "string",
+      "description": "id_service selectionne."
+    },
+    {
+      "key": "vehiculeId",
+      "value": "1",
+      "type": "string",
+      "description": "id_vehicule selectionne."
+    },
+    {
+      "key": "disponibiliteId",
+      "value": "1",
+      "type": "string",
+      "description": "id_disponibilite selectionne."
+    },
+    {
+      "key": "rendezVousId",
+      "value": "1",
+      "type": "string",
+      "description": "id_rendez_vous selectionne."
+    },
+    {
+      "key": "notificationId",
+      "value": "1",
+      "type": "string",
+      "description": "id_notification selectionne."
+    }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "description": "État du service",
+      "item": [
+        {
+          "name": "Vérifier que l'API répond",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/health",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Authentification",
+      "description": "Inscription et connexion",
+      "item": [
+        {
+          "name": "Créer un compte client",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"{{nom}}\",\n  \"prenom\": \"{{prenom}}\",\n  \"email\": \"{{email}}\",\n  \"mot_de_passe\": \"{{password}}\",\n  \"confirmation_mot_de_passe\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Jeton et identifiant utilisateur sauvegardes', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    pm.expect(responseBody.token).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('token', responseBody.token);",
+                  "    if (responseBody.user && responseBody.user.id_utilisateur !== undefined) {",
+                  "        pm.collectionVariables.set('userId', String(responseBody.user.id_utilisateur));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Le rôle CLIENT est attribué automatiquement; le rôle fourni par le client n'est pas accepté."
+        },
+        {
+          "name": "Créer un compte responsable",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/register-responsable",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"{{nom}}\",\n  \"prenom\": \"{{prenom}}\",\n  \"email\": \"{{newResponsableEmail}}\",\n  \"mot_de_passe\": \"{{newResponsablePassword}}\",\n  \"confirmation_mot_de_passe\": \"{{newResponsablePassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Jeton et identifiant utilisateur sauvegardes', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    pm.expect(responseBody.token).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('token', responseBody.token);",
+                  "    if (responseBody.user && responseBody.user.id_utilisateur !== undefined) {",
+                  "        pm.collectionVariables.set('userId', String(responseBody.user.id_utilisateur));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé à un compte RESPONSABLE connecté. Le rôle est attribué par le serveur."
+        },
+        {
+          "name": "Ouvrir une session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"mot_de_passe\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Jeton et identifiant utilisateur sauvegardes', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    pm.expect(responseBody.token).to.be.a('string').and.not.empty;",
+                  "    pm.collectionVariables.set('token', responseBody.token);",
+                  "    if (responseBody.user && responseBody.user.id_utilisateur !== undefined) {",
+                  "        pm.collectionVariables.set('userId', String(responseBody.user.id_utilisateur));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Obtenir le compte connecté",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/me"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Identifiant utilisateur sauvegarde', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    if (responseBody.user && responseBody.user.id_utilisateur !== undefined) {",
+                  "        pm.collectionVariables.set('userId', String(responseBody.user.id_utilisateur));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Déconnecter le compte courant",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/logout"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Le jeton JWT reste valide jusqu'à son expiration. Le client doit le supprimer de son stockage après cet appel."
+        }
+      ]
+    },
+    {
+      "name": "Prestations",
+      "description": "Prestations du garage",
+      "item": [
+        {
+          "name": "Lister les prestations actives",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prestations",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Premier identifiant disponible memorise', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    const records = responseBody.prestations;",
+                  "    if (Array.isArray(records) && records.length > 0 && records[0].id_service !== undefined) {",
+                  "        pm.collectionVariables.set('prestationId', String(records[0].id_service));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer une prestation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prestations",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nom\": \"Vidange et filtres\",\n  \"description\": \"Exemple de prestation\",\n  \"prix\": 49.9,\n  \"duree_estimee\": 1,\n  \"actif\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Identifiant de prestation memorise', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    pm.expect(responseBody.prestation.id_service).to.exist;",
+                  "    pm.collectionVariables.set('prestationId', String(responseBody.prestation.id_service));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle RESPONSABLE."
+        },
+        {
+          "name": "Obtenir une prestation active",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prestations/{{prestationId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier une prestation",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prestations/{{prestationId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"prix\": 55,\n  \"actif\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle RESPONSABLE. Seuls les champs fournis sont modifiés."
+        },
+        {
+          "name": "Supprimer une prestation",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/prestations/{{prestationId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle RESPONSABLE. La suppression échoue si la prestation est déjà utilisée."
+        }
+      ]
+    },
+    {
+      "name": "Disponibilités",
+      "description": "Créneaux disponibles du garage",
+      "item": [
+        {
+          "name": "Lister les créneaux actifs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/disponibilites",
+              "query": [
+                {
+                  "key": "date",
+                  "value": "{{availabilityDate}}",
+                  "description": "Filtrer les créneaux par date (AAAA-MM-JJ).",
+                  "disabled": true
+                }
+              ]
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Premier identifiant disponible memorise', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    const records = responseBody.disponibilites;",
+                  "    if (Array.isArray(records) && records.length > 0 && records[0].id_disponibilite !== undefined) {",
+                  "        pm.collectionVariables.set('disponibiliteId', String(records[0].id_disponibilite));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Créer un ou plusieurs créneaux",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/disponibilites",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date_disponibilite\": \"{{availabilityDate}}\",\n  \"heure_debut\": \"09:00\",\n  \"heure_fin\": \"11:00\",\n  \"actif\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Identifiant de disponibilite memorise', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    const slot = responseBody.disponibilite || (Array.isArray(responseBody.disponibilites) ? responseBody.disponibilites[0] : null);",
+                  "    pm.expect(slot).to.be.an('object');",
+                  "    pm.expect(slot.id_disponibilite).to.exist;",
+                  "    pm.collectionVariables.set('disponibiliteId', String(slot.id_disponibilite));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle RESPONSABLE. Une plage de plusieurs heures est découpée en créneaux consécutifs d’une heure, jusqu’à 23:00."
+        },
+        {
+          "name": "Obtenir un créneau actif",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/disponibilites/{{disponibiliteId}}",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier un créneau",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/disponibilites/{{disponibiliteId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actif\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle RESPONSABLE."
+        },
+        {
+          "name": "Supprimer un créneau",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/disponibilites/{{disponibiliteId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle RESPONSABLE. La suppression échoue si le créneau est lié à un rendez-vous."
+        }
+      ]
+    },
+    {
+      "name": "Véhicules",
+      "description": "Véhicules du client connecté",
+      "item": [
+        {
+          "name": "Lister les véhicules du client connecté",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/vehicules"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Premier identifiant disponible memorise', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    const records = responseBody.vehicules;",
+                  "    if (Array.isArray(records) && records.length > 0 && records[0].id_vehicule !== undefined) {",
+                  "        pm.collectionVariables.set('vehiculeId', String(records[0].id_vehicule));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ajouter un véhicule au compte connecté",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/vehicules",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"marque\": \"Toyota\",\n  \"modele\": \"Aygo X\",\n  \"immatriculation\": \"{{immatriculation}}\",\n  \"annee\": 2020\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Identifiant du vehicule memorise', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    pm.expect(responseBody.vehicule.id_vehicule).to.exist;",
+                  "    pm.collectionVariables.set('vehiculeId', String(responseBody.vehicule.id_vehicule));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle CLIENT. Le propriétaire est déduit du jeton."
+        },
+        {
+          "name": "Obtenir un véhicule appartenant au client connecté",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/vehicules/{{vehiculeId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Modifier un véhicule personnel",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/vehicules/{{vehiculeId}}",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"modele\": \"Aygo X\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle CLIENT; seuls les champs fournis sont modifiés."
+        },
+        {
+          "name": "Supprimer un véhicule personnel",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/vehicules/{{vehiculeId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Rendez-vous",
+      "description": "Demandes et suivi des rendez-vous",
+      "item": [
+        {
+          "name": "Lister les rendez-vous",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rendez-vous"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Premier identifiant disponible memorise', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    const records = responseBody.rendezVous;",
+                  "    if (Array.isArray(records) && records.length > 0 && records[0].id_rendez_vous !== undefined) {",
+                  "        pm.collectionVariables.set('rendezVousId', String(records[0].id_rendez_vous));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Un CLIENT ne voit que ses rendez-vous; un RESPONSABLE les voit tous."
+        },
+        {
+          "name": "Demander un rendez-vous",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rendez-vous",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"vehicule_id\": \"{{vehiculeId}}\",\n  \"service_id\": \"{{prestationId}}\",\n  \"disponibilite_id\": \"{{disponibiliteId}}\",\n  \"commentaire\": \"Demande via Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Identifiant du rendez-vous memorise', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    pm.expect(responseBody.rendezVous.id_rendez_vous).to.exist;",
+                  "    pm.collectionVariables.set('rendezVousId', String(responseBody.rendezVous.id_rendez_vous));",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé aux rôles CLIENT et RESPONSABLE. Envoyez les identifiants numériques du véhicule, de la prestation et du créneau, pas leurs noms. Un responsable peut programmer un rendez-vous avec un véhicule déjà enregistré; le rendez-vous reste rattaché au propriétaire du véhicule. Le prix et la durée sont copiés depuis la prestation active."
+        },
+        {
+          "name": "Obtenir un rendez-vous",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rendez-vous/{{rendezVousId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Un CLIENT ne peut consulter que ses rendez-vous."
+        },
+        {
+          "name": "Changer le statut d'un rendez-vous",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rendez-vous/{{rendezVousId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"statut\": \"CONFIRME\",\n  \"commentaire\": \"Confirmation depuis Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle RESPONSABLE. Une transition de statut autorisée est requise; un motif est obligatoire pour REFUSE."
+        },
+        {
+          "name": "Annuler son rendez-vous",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/rendez-vous/{{rendezVousId}}/cancel",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"commentaire\": \"Annulation depuis Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle CLIENT et au propriétaire du rendez-vous. Le corps est facultatif."
+        }
+      ]
+    },
+    {
+      "name": "Notifications",
+      "description": "Notifications du compte connecté",
+      "item": [
+        {
+          "name": "Lister les notifications du compte connecté",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Premier identifiant disponible memorise', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    const records = responseBody.notifications;",
+                  "    if (Array.isArray(records) && records.length > 0 && records[0].id_notification !== undefined) {",
+                  "        pm.collectionVariables.set('notificationId', String(records[0].id_notification));",
+                  "    }",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Marquer toutes ses notifications comme lues",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/read-all"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Marquer une notification personnelle comme lue",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/notifications/{{notificationId}}/read"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
