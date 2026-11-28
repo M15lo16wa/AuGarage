@@ -142,6 +142,23 @@ function validateProfileUpdate(input) {
     };
 }
 
+function validateAccountStatus(input) {
+    const errors = [];
+    const body = isRecord(input) ? input : {};
+
+    if (!isRecord(input)) {
+        errors.push({ field: 'body', message: 'Le corps de la requête doit être un objet.' });
+    }
+    if (typeof body.actif !== 'boolean') {
+        errors.push({ field: 'actif', message: 'Le champ actif doit être un booléen.' });
+    }
+
+    return {
+        data: errors.length === 0 ? { actif: body.actif } : null,
+        errors
+    };
+}
+
 function toPublicUser(user) {
     const result = user.get({ plain: true });
     delete result.mot_de_passe;
@@ -152,5 +169,6 @@ module.exports = {
     validateRegister,
     validateLogin,
     validateProfileUpdate,
+    validateAccountStatus,
     toPublicUser
 };

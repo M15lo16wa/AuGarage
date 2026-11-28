@@ -2,7 +2,7 @@ const { fn, col } = require('sequelize');
 const { User, RendezVous } = require('../models');
 const { isValidId } = require('../utils/http');
 
-const clientAttributes = ['id_utilisateur', 'nom', 'prenom', 'email', 'telephone'];
+const clientAttributes = ['id_utilisateur', 'nom', 'prenom', 'email', 'telephone', 'actif'];
 
 async function appointmentCounts() {
     const counts = await RendezVous.findAll({

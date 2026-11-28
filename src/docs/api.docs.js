@@ -156,6 +156,71 @@
  *       409:
  *         description: Adresse e-mail déjà utilisée
  *
+ * /api/auth/users/{id}/status:
+ *   patch:
+ *     tags: [Authentification]
+ *     summary: Activer ou désactiver un compte utilisateur
+ *     description: Réservé au rôle RESPONSABLE. Définissez actif à true pour activer le compte, ou à false pour le désactiver.
+ *     parameters:
+ *       - $ref: '#/components/parameters/Id'
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [actif]
+ *             properties:
+ *               actif:
+ *                 type: boolean
+ *     responses:
+ *       200:
+ *         description: Statut du compte modifié
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *       400:
+ *         description: Identifiant ou statut invalide
+ *       401:
+ *         description: Jeton absent, invalide ou compte désactivé
+ *       403:
+ *         description: Rôle RESPONSABLE requis
+ *       404:
+ *         description: Compte utilisateur introuvable
+ *
+ * /api/auth/users/{id}:
+ *   delete:
+ *     tags: [Authentification]
+ *     summary: Supprimer un compte utilisateur
+ *     description: Réservé au rôle RESPONSABLE. La suppression est refusée si des véhicules, rendez-vous ou entrées d’historique sont rattachés au compte.
+ *     parameters:
+ *       - $ref: '#/components/parameters/Id'
+ *     responses:
+ *       200:
+ *         description: Compte utilisateur supprimé
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 message:
+ *                   type: string
+ *                   example: Compte utilisateur supprimé.
+ *       400:
+ *         description: Identifiant invalide
+ *       401:
+ *         description: Jeton absent, invalide ou compte désactivé
+ *       403:
+ *         description: Rôle RESPONSABLE requis
+ *       404:
+ *         description: Compte utilisateur introuvable
+ *       409:
+ *         description: Compte lié à des données qui doivent être conservées
+ *
  * /api/auth/logout:
  *   post:
  *     tags: [Authentification]

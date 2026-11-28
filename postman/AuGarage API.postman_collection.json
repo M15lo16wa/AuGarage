@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "AuGarage API",
-    "description": "Collection complete generee a partir du contrat Swagger de l API AuGarage.\n\nAvant utilisation: renseignez les variables email et password, puis executez Ouvrir une session. Le script de reponse sauvegarde le JWT dans token. Les reponses des listes et creations memorisent automatiquement les premiers IDs disponibles.\n\nLes demandes de rendez-vous exigent des IDs numeriques (vehicule_id, service_id, disponibilite_id), pas les noms affiches. Utilisez une base de developpement pour les operations de creation, modification et suppression.",
+    "description": "Collection complete generee a partir du contrat Swagger de l API AuGarage.\n\nAvant utilisation: renseignez les variables email et password, puis executez Ouvrir une session. Le script de reponse sauvegarde le JWT dans token. Les reponses des listes et creations memorisent automatiquement les premiers IDs disponibles.\n\nLes routes de gestion des comptes sont reservees au role RESPONSABLE. Renseignez targetUserId explicitement avant d'activer, desactiver ou supprimer un compte.\n\nLes demandes de rendez-vous exigent des IDs numeriques (vehicule_id, service_id, disponibilite_id), pas les noms affiches. Utilisez une base de developpement pour les operations de creation, modification et suppression.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -62,6 +62,12 @@
       "value": "",
       "type": "string",
       "description": "Mot de passe du nouveau compte responsable."
+    },
+    {
+      "key": "targetUserId",
+      "value": "",
+      "type": "string",
+      "description": "Identifiant du compte cible pour les operations reservees au responsable; a renseigner explicitement."
     },
     {
       "key": "immatriculation",
@@ -144,7 +150,7 @@
     },
     {
       "name": "Authentification",
-      "description": "Inscription et connexion",
+      "description": "Inscription, connexion et gestion des comptes utilisateur",
       "item": [
         {
           "name": "Créer un compte client",
@@ -330,6 +336,84 @@
               }
             }
           ]
+        },
+        {
+          "name": "Activer ou désactiver un compte utilisateur",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/users/{{targetUserId}}/status",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"actif\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Statut du compte retourne', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    pm.expect(responseBody.user).to.be.an('object');",
+                  "    pm.expect(responseBody.user.actif).to.be.a('boolean');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle RESPONSABLE. Utilisez actif: true pour activer le compte et false pour le désactiver."
+        },
+        {
+          "name": "Supprimer un compte utilisateur",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/auth/users/{{targetUserId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Reponse HTTP reussie', function () {",
+                  "    pm.expect(pm.response.code).to.be.within(200, 299);",
+                  "});",
+                  "",
+                  "pm.test('Confirmation de suppression retournee', function () {",
+                  "    const responseBody = pm.response.json();",
+                  "    pm.expect(responseBody.message).to.be.a('string').and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "description": "Réservé au rôle RESPONSABLE. La suppression est refusée si des véhicules, rendez-vous ou entrées d’historique sont rattachés au compte."
         },
         {
           "name": "Déconnecter le compte courant",

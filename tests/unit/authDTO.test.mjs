@@ -38,3 +38,21 @@ describe('profile update validation', () => {
         expect(validation.data.telephone).toBeNull();
     });
 });
+
+describe('account status validation', () => {
+    it.each([true, false])('accepts actif=%s', (actif) => {
+        const validation = authDTO.validateAccountStatus({ actif });
+
+        expect(validation.errors).toEqual([]);
+        expect(validation.data).toEqual({ actif });
+    });
+
+    it('rejects a missing or non-boolean status', () => {
+        for (const input of [{}, { actif: 'false' }, null]) {
+            const validation = authDTO.validateAccountStatus(input);
+
+            expect(validation.data).toBeNull();
+            expect(validation.errors.length).toBeGreaterThan(0);
+        }
+    });
+});

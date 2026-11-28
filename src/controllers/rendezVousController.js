@@ -196,14 +196,12 @@ async function changeStatus(req, res) {
     const body = validation.data;
 
     const rendezVous = await sequelize.transaction(async (transaction) => {
-        const current = await RendezVous.findByPk(req.params.id, {
+        // findOne sans jointure : PostgreSQL refuse FOR UPDATE sur le
+        // côté nullable d'un LEFT OUTER JOIN.
+        const current = await RendezVous.findOne({
+            where: { id_rendez_vous: req.params.id },
             transaction,
-            lock: transaction.LOCK.UPDATE,
-            include: [{
-                model: DisponibiliteGarage,
-                as: 'disponibilite',
-                attributes: ['date_disponibilite', 'heure_debut']
-            }]
+            lock: transaction.LOCK.UPDATE
         });
         if (!current) {
             throw httpError(404, 'Rendez-vous introuvable.');
@@ -225,9 +223,17 @@ async function changeStatus(req, res) {
 
         const notification = notificationForStatus(body.statut);
         if (notification) {
+            const disponibilite = await DisponibiliteGarage.findByPk(current.disponibilite_id, {
+                attributes: ['date_disponibilite', 'heure_debut'],
+                transaction
+            });
+            if (!disponibilite) {
+                throw httpError(500, 'Créneau associé au rendez-vous introuvable.');
+            }
+
             await Notification.create({
                 titre: notification[0],
-                message: `Le rendez-vous du ${current.disponibilite.date_disponibilite} à ${current.disponibilite.heure_debut} est maintenant au statut ${body.statut}.`,
+                message: `Le rendez-vous du ${disponibilite.date_disponibilite} à ${disponibilite.heure_debut} est maintenant au statut ${body.statut}.`,
                 type: notification[1],
                 utilisateur_id: current.utilisateur_id,
                 rendez_vous_id: current.id_rendez_vous

@@ -1,9 +1,11 @@
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
+const { Op } = require('sequelize');
 const sequelize = require('../configs/database');
 const getJwtConfig = require('../configs/jwt');
-const { User } = require('../models');
+const { User, Notification, HistoriqueRendezVous, RendezVous, Vehicule } = require('../models');
 const authDTO = require('../DTO/authDTO');
+const { isValidId } = require('../utils/http');
 
 function publicUser(user) {
     return authDTO.toPublicUser(user);
@@ -148,6 +150,93 @@ async function updateCurrentUser(req, res) {
     return res.json({ user: publicUser(user) });
 }
 
+async function updateUserStatus(req, res) {
+    if (!isValidId(req.params.id)) {
+        return res.status(400).json({ message: 'Identifiant invalide.' });
+    }
+
+    const validation = authDTO.validateAccountStatus(req.body);
+    if (validation.errors.length) {
+        return res.status(400).json({
+            message: 'Données de statut du compte invalides.',
+            errors: validation.errors
+        });
+    }
+
+    const user = await User.findByPk(req.params.id);
+    if (!user || user.role !== 'CLIENT') {
+        return res.status(404).json({ message: 'Compte client introuvable.' });
+    }
+
+    await user.update({ actif: validation.data.actif });
+    return res.json({ user: publicUser(user) });
+}
+
+async function deleteUser(req, res) {
+    if (!isValidId(req.params.id)) {
+        return res.status(400).json({ message: 'Identifiant invalide.' });
+    }
+
+    const deleted = await sequelize.transaction(async (transaction) => {
+        const user = await User.findOne({
+            where: {
+                id_utilisateur: req.params.id,
+                role: 'CLIENT'
+            },
+            transaction,
+            lock: transaction.LOCK.UPDATE
+        });
+        if (!user) {
+            return false;
+        }
+
+        const userId = user.id_utilisateur;
+        const appointments = await RendezVous.findAll({
+            where: { utilisateur_id: userId },
+            attributes: ['id_rendez_vous'],
+            raw: true,
+            transaction
+        });
+        const appointmentIds = appointments.map(({ id_rendez_vous }) => id_rendez_vous);
+
+        if (appointmentIds.length) {
+            await Notification.destroy({
+                where: { rendez_vous_id: { [Op.in]: appointmentIds } },
+                transaction
+            });
+            await HistoriqueRendezVous.destroy({
+                where: { rendez_vous_id: { [Op.in]: appointmentIds } },
+                transaction
+            });
+        }
+
+        await Notification.destroy({
+            where: { utilisateur_id: userId },
+            transaction
+        });
+        await HistoriqueRendezVous.destroy({
+            where: { utilisateur_id: userId },
+            transaction
+        });
+        await RendezVous.destroy({
+            where: { utilisateur_id: userId },
+            transaction
+        });
+        await Vehicule.destroy({
+            where: { utilisateur_id: userId },
+            transaction
+        });
+        await user.destroy({ transaction });
+        return true;
+    });
+
+    if (!deleted) {
+        return res.status(404).json({ message: 'Compte client introuvable.' });
+    }
+
+    return res.json({ message: 'Compte client supprimé.' });
+}
+
 function logout(_req, res) {
     return res.json({
         message: 'Déconnexion réussie. Supprimez le jeton du stockage côté client.'
@@ -160,5 +249,7 @@ module.exports = {
     login,
     getCurrentUser,
     updateCurrentUser,
+    updateUserStatus,
+    deleteUser,
     logout
 };
