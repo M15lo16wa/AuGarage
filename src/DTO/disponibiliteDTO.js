@@ -23,6 +23,153 @@ function minutesSinceMidnight(value) {
     return hours * 60 + minutes;
 }
 
+function normalizeTime(value) {
+    return typeof value === 'string' ? value.slice(0, 5) : value;
+}
+
+/**
+ * Valide l'horaire hebdomadaire complet du garage.
+ *
+ * Le corps attendu est `{ jours: [{ jour_semaine, actif, creneaux }] }`
+ * avec les sept jours (0 = dimanche … 6 = samedi). Chaque plage doit être
+ * une succession de créneaux d'une heure, sans chevauchement.
+ */
+function validateWeeklySchedule(input) {
+    const errors = [];
+    const body = isRecord(input) ? input : {};
+    const jours = body.jours;
+
+    if (!isRecord(input)) {
+        errors.push({ field: 'body', message: 'Le corps de la requête doit être un objet.' });
+    }
+    if (!Array.isArray(jours) || jours.length !== 7) {
+        errors.push({
+            field: 'jours',
+            message: 'Les sept jours de la semaine doivent être fournis.'
+        });
+        return { data: null, errors };
+    }
+
+    const seenDays = new Set();
+    const data = [];
+
+    jours.forEach((jour, index) => {
+        if (!isRecord(jour)) {
+            errors.push({ field: `jours[${index}]`, message: 'Jour invalide.' });
+            return;
+        }
+
+        const jourSemaine = Number(jour.jour_semaine);
+        if (!Number.isInteger(jourSemaine) || jourSemaine < 0 || jourSemaine > 6) {
+            errors.push({
+                field: `jours[${index}].jour_semaine`,
+                message: 'Le jour doit être un entier entre 0 (dimanche) et 6 (samedi).'
+            });
+            return;
+        }
+        if (seenDays.has(jourSemaine)) {
+            errors.push({
+                field: `jours[${index}].jour_semaine`,
+                message: 'Chaque jour de la semaine doit apparaître une seule fois.'
+            });
+            return;
+        }
+        seenDays.add(jourSemaine);
+
+        const actif = jour.actif === undefined ? true : jour.actif;
+        if (typeof actif !== 'boolean') {
+            errors.push({
+                field: `jours[${index}].actif`,
+                message: 'Le champ actif doit être un booléen.'
+            });
+        }
+
+        const creneaux = jour.creneaux === undefined ? [] : jour.creneaux;
+        if (!Array.isArray(creneaux)) {
+            errors.push({
+                field: `jours[${index}].creneaux`,
+                message: 'Les créneaux doivent être une liste.'
+            });
+            return;
+        }
+
+        const normalizedSlots = [];
+        const ranges = [];
+
+        creneaux.forEach((creneau, slotIndex) => {
+            if (!isRecord(creneau)) {
+                errors.push({
+                    field: `jours[${index}].creneaux[${slotIndex}]`,
+                    message: 'Créneau invalide.'
+                });
+                return;
+            }
+
+            const start = minutesSinceMidnight(creneau.heure_debut);
+            const end = minutesSinceMidnight(creneau.heure_fin);
+
+            if (start === null) {
+                errors.push({
+                    field: `jours[${index}].creneaux[${slotIndex}].heure_debut`,
+                    message: 'Heure de début invalide.'
+                });
+                return;
+            }
+            if (end === null) {
+                errors.push({
+                    field: `jours[${index}].creneaux[${slotIndex}].heure_fin`,
+                    message: 'Heure de fin invalide.'
+                });
+                return;
+            }
+            if (end <= start || (end - start) % 60 !== 0 || end > 23 * 60) {
+                errors.push({
+                    field: `jours[${index}].creneaux[${slotIndex}].heure_fin`,
+                    message: 'Une plage doit être une succession de créneaux d’une heure et se terminer au plus tard à 23:00.'
+                });
+                return;
+            }
+
+            normalizedSlots.push({
+                heure_debut: normalizeTime(creneau.heure_debut),
+                heure_fin: normalizeTime(creneau.heure_fin)
+            });
+            ranges.push([start, end]);
+        });
+
+        ranges.sort((left, right) => left[0] - right[0]);
+        for (let rangeIndex = 1; rangeIndex < ranges.length; rangeIndex += 1) {
+            if (ranges[rangeIndex][0] < ranges[rangeIndex - 1][1]) {
+                errors.push({
+                    field: `jours[${index}].creneaux`,
+                    message: 'Les créneaux d’un même jour ne doivent pas se chevaucher.'
+                });
+                break;
+            }
+        }
+
+        data.push({
+            jour_semaine: jourSemaine,
+            actif,
+            creneaux: normalizedSlots
+        });
+    });
+
+    if (seenDays.size !== 7) {
+        errors.push({
+            field: 'jours',
+            message: 'Chaque jour de la semaine doit apparaître une seule fois.'
+        });
+    }
+
+    return {
+        data: errors.length === 0
+            ? { jours: data.sort((left, right) => left.jour_semaine - right.jour_semaine) }
+            : null,
+        errors
+    };
+}
+
 function validateFull(input, allowRange = false) {
     const errors = [];
     const body = isRecord(input) ? input : {};
@@ -116,5 +263,6 @@ function validateUpdate(input, current) {
 module.exports = {
     isValidDate,
     validateCreate,
-    validateUpdate
+    validateUpdate,
+    validateWeeklySchedule
 };

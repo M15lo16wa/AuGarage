@@ -111,6 +111,43 @@ async function getCurrentUser(req, res) {
     return res.json({ user: publicUser(user) });
 }
 
+async function updateCurrentUser(req, res) {
+    const validation = authDTO.validateProfileUpdate(req.body);
+    if (validation.errors.length) {
+        return res.status(400).json({
+            message: 'Données de profil invalides.',
+            errors: validation.errors
+        });
+    }
+
+    const user = await User.findByPk(req.user.id);
+    if (!user || !user.actif) {
+        return res.status(401).json({ message: 'Compte utilisateur introuvable ou désactivé.' });
+    }
+
+    if (
+        validation.data.email
+        && validation.data.email !== String(user.email).toLowerCase()
+    ) {
+        const existingUser = await User.findOne({
+            where: sequelize.where(
+                sequelize.fn('lower', sequelize.col('email')),
+                validation.data.email
+            )
+        });
+
+        if (
+            existingUser
+            && String(existingUser.id_utilisateur) !== String(user.id_utilisateur)
+        ) {
+            return res.status(409).json({ message: 'Cette adresse e-mail est déjà utilisée.' });
+        }
+    }
+
+    await user.update(validation.data);
+    return res.json({ user: publicUser(user) });
+}
+
 function logout(_req, res) {
     return res.json({
         message: 'Déconnexion réussie. Supprimez le jeton du stockage côté client.'
@@ -122,5 +159,6 @@ module.exports = {
     registerResponsable,
     login,
     getCurrentUser,
+    updateCurrentUser,
     logout
 };

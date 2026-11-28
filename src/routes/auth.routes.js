@@ -9,6 +9,7 @@ router.post('/register', authController.register);
 router.post('/register-responsable', authenticate, requireRole('RESPONSABLE'), authController.registerResponsable);
 router.post('/login', authController.login);
 router.get('/me', authenticate, authController.getCurrentUser);
+router.patch('/me', authenticate, authController.updateCurrentUser);
 router.post('/logout', authenticate, authController.logout);
 
 module.exports = router;

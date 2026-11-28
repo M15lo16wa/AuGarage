@@ -2,6 +2,7 @@ const { DisponibiliteGarage } = require('../models');
 const sequelize = require('../configs/database');
 const disponibiliteDTO = require('../DTO/disponibiliteDTO');
 const disponibiliteService = require('../services/disponibiliteService');
+const disponibiliteHebdomadaireService = require('../services/disponibiliteHebdomadaireService');
 const { isValidId } = require('../utils/http');
 
 async function list(req, res) {
@@ -33,6 +34,26 @@ async function getById(req, res) {
     }
 
     return res.json({ disponibilite });
+}
+
+async function getWeeklySchedule(_req, res) {
+    const jours = await disponibiliteHebdomadaireService.getSchedule();
+    return res.json({ jours });
+}
+
+async function updateWeeklySchedule(req, res) {
+    const validation = disponibiliteDTO.validateWeeklySchedule(req.body);
+    if (validation.errors.length) {
+        return res.status(400).json({
+            message: 'Données d’horaire invalides.',
+            errors: validation.errors
+        });
+    }
+
+    const jours = await disponibiliteHebdomadaireService.replaceSchedule(
+        validation.data.jours
+    );
+    return res.json({ jours });
 }
 
 async function create(req, res) {
@@ -98,6 +119,8 @@ async function remove(req, res) {
 module.exports = {
     list,
     getById,
+    getWeeklySchedule,
+    updateWeeklySchedule,
     create,
     update,
     remove

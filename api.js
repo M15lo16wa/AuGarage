@@ -10,7 +10,7 @@ const swaggerSpec = require('./src/configs/swagger');
 const errorHandler = require('./src/middlewares/errors.middleware');
 
 const app = express();
-const corsOrigins = (process.env.CORS_ORIGIN || 'http://localhost:8081')
+const corsOrigins = (process.env.CORS_ORIGIN || 'http://0.0.0.0:8081')
     .split(',')
     .map((origin) => origin.trim())
     .filter(Boolean);
@@ -49,6 +49,7 @@ app.use('/api/disponibilites', require('./src/routes/disponibilité.routes'));
 app.use('/api/vehicules', require('./src/routes/vehicule.routes'));
 app.use('/api/rendez-vous', require('./src/routes/rendezVous.routes'));
 app.use('/api/notifications', require('./src/routes/notification.routes'));
+app.use('/api/clients', require('./src/routes/client.routes'));
 
 app.use((_req, res) => {
     res.status(404).json({ message: 'Route introuvable.' });

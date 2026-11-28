@@ -81,6 +81,67 @@ function validateLogin(input) {
     };
 }
 
+function validateProfileUpdate(input) {
+    const errors = [];
+    const body = isRecord(input) ? input : {};
+    const data = {};
+    const has = (field) => Object.prototype.hasOwnProperty.call(body, field);
+
+    if (!isRecord(input)) {
+        errors.push({ field: 'body', message: 'Le corps de la requête doit être un objet.' });
+    }
+    if (!has('nom') && !has('prenom') && !has('email') && !has('telephone')) {
+        errors.push({ field: 'body', message: 'Aucune donnée à modifier.' });
+    }
+
+    if (has('nom')) {
+        const nom = typeof body.nom === 'string' ? body.nom.trim() : '';
+        if (!nom || nom.length > 100) {
+            errors.push({ field: 'nom', message: 'Le nom est obligatoire (100 caractères maximum).' });
+        } else {
+            data.nom = nom;
+        }
+    }
+
+    if (has('prenom')) {
+        const prenom = typeof body.prenom === 'string' ? body.prenom.trim() : '';
+        if (!prenom || prenom.length > 100) {
+            errors.push({ field: 'prenom', message: 'Le prénom est obligatoire (100 caractères maximum).' });
+        } else {
+            data.prenom = prenom;
+        }
+    }
+
+    if (has('email')) {
+        const email = typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+        if (!EMAIL_PATTERN.test(email) || email.length > 255) {
+            errors.push({ field: 'email', message: 'Adresse e-mail invalide.' });
+        } else {
+            data.email = email;
+        }
+    }
+
+    if (has('telephone')) {
+        if (body.telephone !== null && typeof body.telephone !== 'string') {
+            errors.push({ field: 'telephone', message: 'Le téléphone doit être une chaîne de caractères.' });
+        } else {
+            const telephone = body.telephone === null ? '' : body.telephone.trim();
+            if (telephone.length > 25) {
+                errors.push({ field: 'telephone', message: 'Le téléphone ne doit pas dépasser 25 caractères.' });
+            } else if (telephone && !/^[0-9+\s().-]+$/.test(telephone)) {
+                errors.push({ field: 'telephone', message: 'Numéro de téléphone invalide.' });
+            } else {
+                data.telephone = telephone || null;
+            }
+        }
+    }
+
+    return {
+        data: errors.length === 0 ? data : null,
+        errors
+    };
+}
+
 function toPublicUser(user) {
     const result = user.get({ plain: true });
     delete result.mot_de_passe;
@@ -90,5 +151,6 @@ function toPublicUser(user) {
 module.exports = {
     validateRegister,
     validateLogin,
+    validateProfileUpdate,
     toPublicUser
 };

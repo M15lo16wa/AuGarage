@@ -13,7 +13,7 @@
     "test:integration": "vitest run tests/integration tests/e2e",
     "test:watch": "vitest",
     "db:migrate": "sequelize-cli db:migrate",
-    "db:seed": "tsx src/main/scripts/seed.ts",
+    "db:seed": "node scripts/seed.js",
     "db:create-test": "tsx src/main/scripts/create-test-db.ts",
     "create-responsable": "node scripts/create-responsable.js"
   },

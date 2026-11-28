@@ -7,8 +7,8 @@ const port = process.env.PORT || 3000;
 async function startServer() {
     try {
         await sequelize.authenticate();
-        api.listen(port, () => {
-            console.log(`API started at http://localhost:${port}`);
+        api.listen(port, '0.0.0.0', () => {
+            console.log(`API started on port : http://0.0.0.0:${port}`);
         });
     } catch (error) {
         console.error('Unable to start API:', error.message);

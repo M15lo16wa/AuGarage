@@ -198,7 +198,12 @@ async function changeStatus(req, res) {
     const rendezVous = await sequelize.transaction(async (transaction) => {
         const current = await RendezVous.findByPk(req.params.id, {
             transaction,
-            lock: transaction.LOCK.UPDATE
+            lock: transaction.LOCK.UPDATE,
+            include: [{
+                model: DisponibiliteGarage,
+                as: 'disponibilite',
+                attributes: ['date_disponibilite', 'heure_debut']
+            }]
         });
         if (!current) {
             throw httpError(404, 'Rendez-vous introuvable.');
@@ -222,7 +227,7 @@ async function changeStatus(req, res) {
         if (notification) {
             await Notification.create({
                 titre: notification[0],
-                message: `Le rendez-vous #${current.id_rendez_vous} est maintenant au statut ${body.statut}.`,
+                message: `Le rendez-vous du ${current.disponibilite.date_disponibilite} à ${current.disponibilite.heure_debut} est maintenant au statut ${body.statut}.`,
                 type: notification[1],
                 utilisateur_id: current.utilisateur_id,
                 rendez_vous_id: current.id_rendez_vous

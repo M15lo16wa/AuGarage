@@ -115,6 +115,46 @@
  *                   $ref: '#/components/schemas/User'
  *       401:
  *         description: Jeton absent, invalide ou compte désactivé
+ *   patch:
+ *     tags: [Authentification]
+ *     summary: Mettre à jour le profil du compte connecté
+ *     description: Les champs nom, prenom, email et telephone sont optionnels ; au moins un doit être fourni.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               nom:
+ *                 type: string
+ *                 maxLength: 100
+ *               prenom:
+ *                 type: string
+ *                 maxLength: 100
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               telephone:
+ *                 type: string
+ *                 maxLength: 25
+ *                 nullable: true
+ *     responses:
+ *       200:
+ *         description: Compte mis à jour
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 user:
+ *                   $ref: '#/components/schemas/User'
+ *       400:
+ *         description: Données invalides
+ *       401:
+ *         description: Jeton absent, invalide ou compte désactivé
+ *       409:
+ *         description: Adresse e-mail déjà utilisée
  *
  * /api/auth/logout:
  *   post:
@@ -269,6 +309,89 @@
  *         description: Rôle RESPONSABLE requis
  *       409:
  *         description: Créneau déjà existant
+ *
+ * /api/disponibilites/semaine:
+ *   get:
+ *     tags: [Disponibilités]
+ *     summary: Horaire d'ouverture hebdomadaire
+ *     security: []
+ *     responses:
+ *       200:
+ *         description: Les sept jours de la semaine
+ *         content:
+ *           application/json:
+ *             schema:
+ *               type: object
+ *               properties:
+ *                 jours:
+ *                   type: array
+ *                   items:
+ *                     type: object
+ *                     properties:
+ *                       jour_semaine:
+ *                         type: integer
+ *                         minimum: 0
+ *                         maximum: 6
+ *                       actif:
+ *                         type: boolean
+ *                       creneaux:
+ *                         type: array
+ *                         items:
+ *                           type: object
+ *                           properties:
+ *                             heure_debut:
+ *                               type: string
+ *                               example: '08:00'
+ *                             heure_fin:
+ *                               type: string
+ *                               example: '12:00'
+ *   put:
+ *     tags: [Disponibilités]
+ *     summary: Remplacer l'horaire hebdomadaire
+ *     description: Réservé au rôle RESPONSABLE. Les sept jours sont requis. Les créneaux concrets sont régénérés pour les prochains jours.
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [jours]
+ *             properties:
+ *               jours:
+ *                 type: array
+ *                 minItems: 7
+ *                 maxItems: 7
+ *                 items:
+ *                   type: object
+ *                   required: [jour_semaine, actif, creneaux]
+ *                   properties:
+ *                     jour_semaine:
+ *                       type: integer
+ *                       minimum: 0
+ *                       maximum: 6
+ *                     actif:
+ *                       type: boolean
+ *                     creneaux:
+ *                       type: array
+ *                       items:
+ *                         type: object
+ *                         required: [heure_debut, heure_fin]
+ *                         properties:
+ *                           heure_debut:
+ *                             type: string
+ *                             example: '08:00'
+ *                           heure_fin:
+ *                             type: string
+ *                             example: '12:00'
+ *     responses:
+ *       200:
+ *         description: Horaire mis à jour
+ *       400:
+ *         description: Données invalides
+ *       401:
+ *         description: Authentification requise
+ *       403:
+ *         description: Rôle RESPONSABLE requis
  *
  * /api/disponibilites/{id}:
  *   parameters:

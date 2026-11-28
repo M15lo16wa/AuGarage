@@ -2,6 +2,7 @@ const User = require('./user.model');
 const Prestation = require('./prestation.model');
 const Vehicule = require('./vehicule.model');
 const DisponibiliteGarage = require('./disponibiliteGarage.model');
+const DisponibiliteHebdomadaire = require('./disponibiliteHebdomadaire.model');
 const RendezVous = require('./rendezVous.model');
 const Notification = require('./notification.model');
 const HistoriqueRendezVous = require('./historiqueRendezVous.model');
@@ -101,6 +102,7 @@ module.exports = {
     Prestation,
     Vehicule,
     DisponibiliteGarage,
+    DisponibiliteHebdomadaire,
     RendezVous,
     Notification,
     HistoriqueRendezVous

@@ -51,6 +51,34 @@ WHERE NOT EXISTS (
   SELECT 1 FROM services s WHERE lower(s.nom) = lower(v.nom)
 );
 
+-- Horaire d'ouverture hebdomadaire : lundi-samedi, 08:00-12:00 et
+-- 14:00-18:00. Il sert de source aux créneaux concrets générés plus bas.
+INSERT INTO disponibilites_hebdomadaires (
+  jour_semaine,
+  heure_debut,
+  heure_fin,
+  actif
+)
+SELECT v.jour, v.debut, v.fin, TRUE
+FROM (
+  VALUES
+    (1, TIME '08:00', TIME '12:00'),
+    (1, TIME '14:00', TIME '18:00'),
+    (2, TIME '08:00', TIME '12:00'),
+    (2, TIME '14:00', TIME '18:00'),
+    (3, TIME '08:00', TIME '12:00'),
+    (3, TIME '14:00', TIME '18:00'),
+    (4, TIME '08:00', TIME '12:00'),
+    (4, TIME '14:00', TIME '18:00'),
+    (5, TIME '08:00', TIME '12:00'),
+    (5, TIME '14:00', TIME '18:00'),
+    (6, TIME '08:00', TIME '12:00'),
+    (6, TIME '14:00', TIME '18:00')
+) AS v(jour, debut, fin)
+WHERE NOT EXISTS (
+  SELECT 1 FROM disponibilites_hebdomadaires
+);
+
 -- Créneaux d'une heure sur les 14 prochains jours, hors dimanche.
 -- Les horaires sont exprimés dans le fuseau local du serveur.
 INSERT INTO disponibilites_garage (
